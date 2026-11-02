@@ -26,5 +26,5 @@ CUR="$(realpath $(dirname "$0"))"
 #ask y "Restart Zitadel Login Container? Requires full restart" || exit 0
 make dev-stop || true
 make dev-detached || true
-make dev-log-attach zitadel-login || true
+make dev-log-attach zitadel-login backend || true
 
