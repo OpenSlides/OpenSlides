@@ -10,6 +10,7 @@ x-default-environment: &default-environment
   PGPASSWORD: openslides
   OPENSLIDES_DEVELOPMENT: 1
   IDP_EXTERNAL_HOST: localhost:8800
+  IDP_INSTANCE_URL: https://localhost:8000
   IDP_URL_EXTERNAL: https://localhost:8800
   IDP_URL_INTERNAL: http://zitadel-api:8080
   IDP_ENABLE_ZITADEL: true
