@@ -1,14 +1,21 @@
 name: Project automation (Done on PR closed)
 on:
-  pull_request_target:
+  pull_request:
     types:
       - closed
 
+permissions:
+  contents: read
+
 jobs:
   pull_request_closed:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     name: Pull request closed
     uses: ./.github/workflows/project-automation.yml
-    secrets: inherit
+    secrets:
+      AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
+      AUTOMATION_APP_INSTALLATION_ID: ${{ secrets.AUTOMATION_APP_INSTALLATION_ID }}
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
     with:
       resource_node_id: ${{ github.event.pull_request.node_id }}
       status_value: "Done"
