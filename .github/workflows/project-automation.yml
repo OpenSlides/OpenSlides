@@ -20,8 +20,6 @@ jobs:
   workflow_call:
     name: Set status
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: leonsteinhaeuser/project-beta-automations@v2.1.0
         with:
