@@ -4,11 +4,17 @@ on:
     types:
       - closed
 
+permissions:
+  contents: read
+
 jobs:
   issue_closed:
     name: Issue closed
     uses: ./.github/workflows/project-automation.yml
-    secrets: inherit
+    secrets:
+      AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
+      AUTOMATION_APP_INSTALLATION_ID: ${{ secrets.AUTOMATION_APP_INSTALLATION_ID }}
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
     with:
       resource_node_id: ${{ github.event.issue.node_id }}
       status_value: "Done"

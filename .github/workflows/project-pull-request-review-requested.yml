@@ -1,14 +1,22 @@
 name: Project automation (ReviewIP on PR review_requested)
 on:
-  pull_request_target:
+  pull_request:
     types:
       - review_requested
 
+permissions:
+  contents: read
+
 jobs:
   pull_request_review_requested:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+
     name: Pull request review requested
     uses: ./.github/workflows/project-automation.yml
-    secrets: inherit
+    secrets:
+      AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
+      AUTOMATION_APP_INSTALLATION_ID: ${{ secrets.AUTOMATION_APP_INSTALLATION_ID }}
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
     with:
       resource_node_id: ${{ github.event.pull_request.node_id }}
       status_value: "Review in progress"
