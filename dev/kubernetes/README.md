@@ -69,6 +69,21 @@ PostgreSQL stores its data in a PersistentVolumeClaim
 (`postgres-data`, 10Gi, see `10-postgres.yml`). Adjust the storage class and
 size to your cluster.
 
+## Build & CI
+
+The `Jenkinsfile` in the repository root builds and pushes:
+
+- a deploy image (`Dockerfile`) containing these manifests and `kubectl`, and
+- all OpenSlides service images from the git submodules via
+  `dev/docker/build.sh` (tag `openslides-<service>`, e.g.
+  `ghcr.io/lsgserver/openslides-proxy:4.3.<build>`).
+
+Adjust `REGISTRY` in the `Jenkinsfile` and configure the Jenkins credentials
+`registry-credentials` (registry login) and `kubeconfig` (cluster access for
+the optional deploy stage). When deploying after building, the manifests are
+rewritten to use the freshly built service images instead of
+`ghcr.io/openslides/openslides/*:latest`.
+
 ## Email
 
 The backend services need an SMTP server. Set `EMAIL_HOST` and related
