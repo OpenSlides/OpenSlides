@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy
+  namespace: openslides
+spec:
+  selector:
+    app: openslides
+    component: proxy
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxy
+  namespace: openslides
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: openslides
+      component: proxy
+  template:
+    metadata:
+      labels:
+        app: openslides
+        component: proxy
+    spec:
+      containers:
+        - name: proxy
+          image: ghcr.io/openslides/openslides/openslides-proxy:latest
+          envFrom:
+            - configMapRef:
+                name: openslides-config
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: openslides
+  namespace: openslides
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: openslides.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: proxy
+                port:
+                  number: 8000

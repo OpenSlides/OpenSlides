@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: icc
+  namespace: openslides
+spec:
+  selector:
+    app: openslides
+    component: icc
+  ports:
+    - name: http
+      port: 9007
+      targetPort: 9007
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: icc
+  namespace: openslides
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openslides
+      component: icc
+  template:
+    metadata:
+      labels:
+        app: openslides
+        component: icc
+    spec:
+      containers:
+        - name: icc
+          image: ghcr.io/openslides/openslides/openslides-icc:latest
+          envFrom:
+            - configMapRef:
+                name: openslides-config
+          ports:
+            - name: http
+              containerPort: 9007
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 9007
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 9007
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: secrets
+          secret:
+            secretName: openslides-secrets
+            items:
+              - key: auth_token_key
+                path: auth_token_key
+              - key: auth_cookie_key
+                path: auth_cookie_key
+              - key: postgres_password
+                path: postgres_password
+---

@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+  namespace: openslides
+spec:
+  selector:
+    app: openslides
+    component: auth
+  ports:
+    - name: http
+      port: 9004
+      targetPort: 9004
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+  namespace: openslides
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openslides
+      component: auth
+  template:
+    metadata:
+      labels:
+        app: openslides
+        component: auth
+    spec:
+      containers:
+        - name: auth
+          image: ghcr.io/openslides/openslides/openslides-auth:latest
+          envFrom:
+            - configMapRef:
+                name: openslides-config
+          ports:
+            - name: http
+              containerPort: 9004
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 9004
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 9004
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: secrets
+          secret:
+            secretName: openslides-secrets
+            items:
+              - key: auth_token_key
+                path: auth_token_key
+              - key: auth_cookie_key
+                path: auth_cookie_key
+              - key: internal_auth_password
+                path: internal_auth_password
+              - key: postgres_password
+                path: postgres_password
+---

@@ -1,0 +1,215 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-action
+  namespace: openslides
+spec:
+  selector:
+    app: openslides
+    component: backend-action
+  ports:
+    - name: http
+      port: 9002
+      targetPort: 9002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-action
+  namespace: openslides
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openslides
+      component: backend-action
+  template:
+    metadata:
+      labels:
+        app: openslides
+        component: backend-action
+    spec:
+      containers:
+        - name: backend-action
+          image: ghcr.io/openslides/openslides/openslides-backend:latest
+          envFrom:
+            - configMapRef:
+                name: openslides-config
+          env:
+            - name: "OPENSLIDES_BACKEND_COMPONENT"
+              value: "action"
+          ports:
+            - name: http
+              containerPort: 9002
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 9002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 9002
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: secrets
+          secret:
+            secretName: openslides-secrets
+            items:
+              - key: auth_token_key
+                path: auth_token_key
+              - key: auth_cookie_key
+                path: auth_cookie_key
+              - key: internal_auth_password
+                path: internal_auth_password
+              - key: postgres_password
+                path: postgres_password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-presenter
+  namespace: openslides
+spec:
+  selector:
+    app: openslides
+    component: backend-presenter
+  ports:
+    - name: http
+      port: 9003
+      targetPort: 9003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-presenter
+  namespace: openslides
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openslides
+      component: backend-presenter
+  template:
+    metadata:
+      labels:
+        app: openslides
+        component: backend-presenter
+    spec:
+      containers:
+        - name: backend-presenter
+          image: ghcr.io/openslides/openslides/openslides-backend:latest
+          envFrom:
+            - configMapRef:
+                name: openslides-config
+          env:
+            - name: "OPENSLIDES_BACKEND_COMPONENT"
+              value: "presenter"
+          ports:
+            - name: http
+              containerPort: 9003
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 9003
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 9003
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: secrets
+          secret:
+            secretName: openslides-secrets
+            items:
+              - key: auth_token_key
+                path: auth_token_key
+              - key: auth_cookie_key
+                path: auth_cookie_key
+              - key: postgres_password
+                path: postgres_password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-manage
+  namespace: openslides
+spec:
+  selector:
+    app: openslides
+    component: backend-manage
+  ports:
+    - name: http
+      port: 9002
+      targetPort: 9002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-manage
+  namespace: openslides
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openslides
+      component: backend-manage
+  template:
+    metadata:
+      labels:
+        app: openslides
+        component: backend-manage
+    spec:
+      containers:
+        - name: backend-manage
+          image: ghcr.io/openslides/openslides/openslides-backend:latest
+          envFrom:
+            - configMapRef:
+                name: openslides-config
+          env:
+            - name: "OPENSLIDES_BACKEND_COMPONENT"
+              value: "action"
+            - name: "OPENSLIDES_BACKEND_CREATE_INITIAL_DATA"
+              value: "1"
+          ports:
+            - name: http
+              containerPort: 9002
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 9002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 9002
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: secrets
+          secret:
+            secretName: openslides-secrets
+            items:
+              - key: auth_token_key
+                path: auth_token_key
+              - key: auth_cookie_key
+                path: auth_cookie_key
+              - key: internal_auth_password
+                path: internal_auth_password
+              - key: postgres_password
+                path: postgres_password
+              - key: superadmin
+                path: superadmin
+---

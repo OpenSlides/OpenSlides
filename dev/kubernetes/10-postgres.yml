@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: openslides
+spec:
+  clusterIP: None
+  selector:
+    app: openslides
+    component: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: openslides
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openslides
+      component: postgres
+  template:
+    metadata:
+      labels:
+        app: openslides
+        component: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17.10
+          env:
+            - name: POSTGRES_DB
+              value: openslides
+            - name: POSTGRES_USER
+              value: openslides
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/postgres_password
+          ports:
+            - name: postgres
+              containerPort: 5432
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "openslides", "-d", "openslides"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "openslides", "-d", "openslides"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: secrets
+          secret:
+            secretName: openslides-secrets
+            items:
+              - key: postgres_password
+                path: postgres_password
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
