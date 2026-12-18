@@ -97,20 +97,34 @@ PostgreSQL stores its data in a PersistentVolumeClaim
 (`postgres-data`, 10Gi, see `10-postgres.yml`). Adjust the storage class and
 size to your cluster.
 
-## Build & CI
+## Build, CI and deployment
 
-The `Jenkinsfile` in the repository root builds and pushes:
+The `Jenkinsfile` in the repository root **only builds and pushes images**:
 
 - a deploy image (`Dockerfile`) containing these manifests and `kubectl`, and
 - all OpenSlides service images from the git submodules via
   `dev/docker/build.sh` (tag `openslides-<service>`, e.g.
   `ghcr.io/lsgserver/openslides-proxy:4.3.<build>`).
 
-Adjust `REGISTRY` in the `Jenkinsfile` and configure the Jenkins credentials
-`registry-credentials` (registry login) and `kubeconfig` (cluster access for
-the optional deploy stage). When deploying after building, the manifests are
-rewritten to use the freshly built service images instead of
-`ghcr.io/openslides/openslides/*:latest`.
+The Jenkins node needs no cluster access. Deployment is handled by **ArgoCD**
+via `argocd/application.yml` in the repository root: it deploys this
+`dev/kubernetes/` directory from the git repository (automated sync with
+self-heal, namespace created automatically). Apply it once with
+
+```bash
+kubectl apply -n argocd -f argocd/application.yml
+```
+
+and adjust `repoURL`, `targetRevision` and the registry in `REGISTRY`
+(Jenkinsfile) to your environment. If the service images built by Jenkins
+should be used, set the image tags in `40-frontend-client.yml` and the
+backend manifests accordingly (or automate this with the ArgoCD Image
+Updater) and let ArgoCD sync.
+
+Replace the placeholder secrets in `01-secrets.yml` **before** enabling
+automated sync, otherwise ArgoCD would sync the placeholders onto the cluster.
+Alternatively manage the `openslides-secrets` Secret out-of-band and remove
+the placeholder file.
 
 ## Email
 

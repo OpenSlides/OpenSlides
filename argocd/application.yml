@@ -1,0 +1,34 @@
+# ArgoCD Application that deploys the OpenSlides stack from this repository.
+# Adjust `repoURL`, `server` and `targetRevision` to your setup, then apply:
+#   kubectl apply -n argocd -f argocd/application.yml
+#
+# Replace the placeholder secrets in dev/kubernetes/01-secrets.yml BEFORE
+# enabling automated sync (or manage the secret out-of-band and delete the
+# placeholder file).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openslides
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Lsgserver/OpenSlides-k8s.git
+    targetRevision: main
+    path: dev/kubernetes
+    directory:
+      recurse: false
+      include: '*.yml'
+      exclude: 'README.md'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openslides
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true

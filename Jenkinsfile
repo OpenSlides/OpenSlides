@@ -4,8 +4,6 @@ pipeline {
     parameters {
         booleanParam name: 'BUILD_SERVICES', defaultValue: true,
             description: 'OpenSlides-Service-Images aus den Submodulen bauen und pushen'
-        booleanParam name: 'DEPLOY', defaultValue: false,
-            description: 'Kubernetes-Manifeste auf den Cluster ausrollen'
     }
 
     environment {
@@ -13,7 +11,6 @@ pipeline {
         IMAGE_NAME      = "${REGISTRY}/openslides-k8s-installer"
         IMAGE_TAG       = "1.0.${env.BUILD_NUMBER}"
         SERVICE_TAG     = "4.3.${env.BUILD_NUMBER}"
-        K8S_NAMESPACE   = 'openslides'
         SERVICES        = 'proxy client backend auth media vote icc search projector'
     }
 
@@ -62,39 +59,9 @@ pipeline {
             }
         }
 
-        stage('Deploy to Kubernetes') {
-            when { expression { params.DEPLOY } }
-            steps {
-                withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
-                    sh '''
-                    cp -r dev/kubernetes deploy-manifests
-                    # use the freshly built images
-                    if [ "${BUILD_SERVICES}" = "true" ]; then
-                        sed -i "s|ghcr.io/openslides/openslides/openslides-\\(.*\\):latest|$REGISTRY/openslides-\\1:$SERVICE_TAG|" deploy-manifests/*.yml
-                    fi
-                    kubectl apply -f deploy-manifests/00-namespace.yml
-                    kubectl apply -f deploy-manifests/01-secrets.yml
-                    kubectl apply -f deploy-manifests/02-config.yml
-                    # backend tier (postgres, redis and all internal services)
-                    kubectl apply -f deploy-manifests/10-postgres.yml
-                    kubectl apply -f deploy-manifests/11-redis.yml
-                    kubectl apply -f deploy-manifests/20-backend.yml
-                    kubectl apply -f deploy-manifests/21-auth.yml
-                    kubectl apply -f deploy-manifests/22-autoupdate.yml
-                    kubectl apply -f deploy-manifests/23-media.yml
-                    kubectl apply -f deploy-manifests/24-vote.yml
-                    kubectl apply -f deploy-manifests/25-icc.yml
-                    kubectl apply -f deploy-manifests/26-search.yml
-                    kubectl apply -f deploy-manifests/27-projector.yml
-                    # frontend tier (client and proxy, scaled by HPA)
-                    kubectl apply -f deploy-manifests/40-frontend-client.yml
-                    kubectl apply -f deploy-manifests/41-frontend-proxy.yml
-                    kubectl -n "$K8S_NAMESPACE" rollout status statefulset/postgres
-                    kubectl -n "$K8S_NAMESPACE" rollout status deployment/proxy
-                    '''
-                }
-            }
-        }
+        // Deployment is handled by ArgoCD, see argocd/application.yml.
+        // To use the freshly built images, update the image tags in
+        // dev/kubernetes/ (or let ArgoCD Image Updater do it) and push.
     }
 
     post {
