@@ -75,6 +75,7 @@ pipeline {
                     kubectl apply -f deploy-manifests/00-namespace.yml
                     kubectl apply -f deploy-manifests/01-secrets.yml
                     kubectl apply -f deploy-manifests/02-config.yml
+                    # backend tier (postgres, redis and all internal services)
                     kubectl apply -f deploy-manifests/10-postgres.yml
                     kubectl apply -f deploy-manifests/11-redis.yml
                     kubectl apply -f deploy-manifests/20-backend.yml
@@ -85,9 +86,11 @@ pipeline {
                     kubectl apply -f deploy-manifests/25-icc.yml
                     kubectl apply -f deploy-manifests/26-search.yml
                     kubectl apply -f deploy-manifests/27-projector.yml
-                    kubectl apply -f deploy-manifests/28-client.yml
-                    kubectl apply -f deploy-manifests/29-proxy.yml
+                    # frontend tier (client and proxy, scaled by HPA)
+                    kubectl apply -f deploy-manifests/40-frontend-client.yml
+                    kubectl apply -f deploy-manifests/41-frontend-proxy.yml
                     kubectl -n "$K8S_NAMESPACE" rollout status statefulset/postgres
+                    kubectl -n "$K8S_NAMESPACE" rollout status deployment/proxy
                     '''
                 }
             }

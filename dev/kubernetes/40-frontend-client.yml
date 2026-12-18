@@ -1,3 +1,5 @@
+# Frontend tier: client (static web app). Stateless, scale replicas or the
+# HPA below freely; the Service load balances across all pods.
 apiVersion: v1
 kind: Service
 metadata:
@@ -18,7 +20,7 @@ metadata:
   name: client
   namespace: openslides
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: openslides
@@ -48,4 +50,30 @@ spec:
               port: 9001
             initialDelaySeconds: 30
             periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: client
+  namespace: openslides
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: client
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
 ---

@@ -34,6 +34,34 @@ same mechanism the Docker setup uses (`*_FILE` environment variables).
   environment. The proxy serves plain HTTP; TLS should be terminated at the
   ingress.
 
+## Frontend and backend tier
+
+The setup is split into two tiers:
+
+- **Backend** (`10-27*.yml`): PostgreSQL, Redis and all internal OpenSlides
+  services (backend action/presenter/manage, auth, autoupdate, media, vote,
+  icc, search, projector). One instance each by default.
+- **Frontend** (`40-frontend-client.yml`, `41-frontend-proxy.yml`): the
+  stateless client (static web app) and the proxy (Traefik reverse proxy).
+  Both run with 3 replicas and a HorizontalPodAutoscaler (3-10 pods, CPU 70%).
+  The Kubernetes Services load balance traffic across all pods of each
+  deployment; the Ingress terminates TLS and points to the proxy.
+
+Scale the frontend tier:
+
+```bash
+# more proxy/client pods immediately
+kubectl -n openslides scale deployment proxy --replicas=5
+kubectl -n openslides scale deployment client --replicas=5
+
+# or via the HPA
+kubectl -n openslides autoscale deployment proxy --min=3 --max=20 --cpu-percent=70
+```
+
+Because proxy and client are stateless, replicas can be added and removed at
+any time. For high availability of the backend, raise `replicas` of the
+service deployments as well; PostgreSQL stays a single StatefulSet instance.
+
 ## Apply
 
 ```bash
@@ -50,8 +78,8 @@ kubectl apply -f 24-vote.yml
 kubectl apply -f 25-icc.yml
 kubectl apply -f 26-search.yml
 kubectl apply -f 27-projector.yml
-kubectl apply -f 28-client.yml
-kubectl apply -f 29-proxy.yml
+kubectl apply -f 40-frontend-client.yml
+kubectl apply -f 41-frontend-proxy.yml
 ```
 
 Or in one step (files apply in lexical order):
